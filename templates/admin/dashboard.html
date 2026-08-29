@@ -21,12 +21,20 @@
     </div>
 
     <div class="header-actions">
-        <a href="/admin/assignment-explanations" class="btn btn-primary">
-            🔎 Assignment Insights
+        <a href="/admin/operations" class="btn btn-primary" style="background: linear-gradient(135deg, #00bbcc, #00e5c8); color: #fff; font-weight: 700;">
+            ⚡ Operations Suite
+        </a>
+
+        <a href="/admin/beds" class="btn btn-secondary">
+            🛏️ Bed Management
+        </a>
+
+        <a href="/admin/bed-report" class="btn btn-secondary">
+            📄 Bed Report PDF
         </a>
 
         <a href="/admin/force-optimize" class="btn btn-success">
-            ⚡ Optimize Now
+            ⚡ Optimize Queues
         </a>
     </div>
 </div>
@@ -36,6 +44,58 @@
     ⚡ Global Optimization Successfully Executed
 </div>
 {% endif %}
+
+<!-- ================= BED OCCUPANCY & CAPACITY TRACKING ================= -->
+<div class="section">
+    <div class="section-header">
+        <h2>🛏️ Hospital Bed Occupancy & Capacity</h2>
+        <a href="/admin/beds" style="font-size: 13px; font-weight: 600; color: #009aab; text-decoration: none;">View All Beds →</a>
+    </div>
+
+    <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+        <div class="kpi-card highlight">
+            <h4>Total Hospital Beds</h4>
+            <div class="kpi-value">{{ occupancy.total }}</div>
+            <span style="font-size: 12px; color: var(--text-muted);">Hospital Capacity (B001-B150)</span>
+        </div>
+
+        <div class="kpi-card" style="border-left: 4px solid #ff4d6a;">
+            <h4>Occupied Beds</h4>
+            <div class="kpi-value" style="color: #ff4d6a;">{{ occupancy.occupied }}</div>
+            <span style="font-size: 12px; color: var(--text-muted);">Active Inpatients</span>
+        </div>
+
+        <div class="kpi-card" style="border-left: 4px solid #10b981;">
+            <h4>Available Beds</h4>
+            <div class="kpi-value" style="color: #10b981;">{{ occupancy.available }}</div>
+            <span style="font-size: 12px; color: var(--text-muted);">Ready for Assignment</span>
+        </div>
+
+        <div class="kpi-card" style="border-left: 4px solid #00bbcc;">
+            <h4>General Ward Beds</h4>
+            <div class="kpi-value" style="color: #007a88; font-size: 24px;">{{ occupancy.gw_available }} <span style="font-size: 14px; color: var(--text-muted);">/ {{ occupancy.gw_total }} Avail</span></div>
+            <span style="font-size: 12px; color: var(--text-muted);">{{ occupancy.gw_occupied }} Occupied</span>
+        </div>
+
+        <div class="kpi-card" style="border-left: 4px solid #ea580c;">
+            <h4>Emergency Beds</h4>
+            <div class="kpi-value" style="color: #ea580c; font-size: 24px;">{{ occupancy.em_available }} <span style="font-size: 14px; color: var(--text-muted);">/ {{ occupancy.em_total }} Avail</span></div>
+            <span style="font-size: 12px; color: var(--text-muted);">{{ occupancy.em_occupied }} Occupied</span>
+        </div>
+
+        <div class="kpi-card" style="border-left: 4px solid #8b5cf6;">
+            <h4>Cabin Room Beds</h4>
+            <div class="kpi-value" style="color: #6d28d9; font-size: 24px;">{{ occupancy.cb_available }} <span style="font-size: 14px; color: var(--text-muted);">/ {{ occupancy.cb_total }} Avail</span></div>
+            <span style="font-size: 12px; color: var(--text-muted);">{{ occupancy.cb_occupied }} Occupied</span>
+        </div>
+
+        <div class="kpi-card" style="border-left: 4px solid #64748b;">
+            <h4>Waiting Without Beds</h4>
+            <div class="kpi-value" style="color: #475569; font-size: 24px;">{{ occupancy.patients_without_beds }}</div>
+            <span style="font-size: 12px; color: var(--text-muted);">Patients in Queue</span>
+        </div>
+    </div>
+</div>
 
 <!-- ================= KPI SECTION ================= -->
 <div class="section">
@@ -62,34 +122,10 @@
             </div>
         </div>
 
-        <div class="kpi-card">
-            <h4>Forecast (Next Hour)</h4>
-            <div class="kpi-value">
-                {{ forecast_data.values() | sum |round(2)}}
-            </div>
-        </div>
-
     </div>
 </div>
 
-<!-- ================= AI CONFIGURATION ================= -->
-<div class="section small-section">
-    <div class="section-header">
-        <h2>AI Configuration</h2>
-    </div>
 
-    <div class="settings-grid">
-        <div class="settings-card">
-            <span>Fairness Weight</span>
-            <strong>{{ settings.fairness_weight }}</strong>
-        </div>
-
-        <div class="settings-card">
-            <span>Wait Time Weight</span>
-            <strong>{{ settings.wait_weight }}</strong>
-        </div>
-    </div>
-</div>
 
 <!-- ================= OVERLOAD STATUS ================= -->
 <div class="section">
@@ -188,57 +224,75 @@
     </div>
 </div>
 
-<!-- ================= FORECAST BREAKDOWN ================= -->
-<div class="section small-section">
-    <div class="section-header">
-        <h2>Next Hour Arrival Forecast</h2>
-    </div>
-
-    <div class="forecast-grid">
-        {% for dept, value in forecast_data.items() %}
-            <div class="forecast-card">
-                <span>{{ dept }}</span>
-                <strong>{{ value }}</strong>
-            </div>
-        {% endfor %}
-    </div>
-</div>
-
 <!-- ================= CHART SCRIPT ================= -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
 let chart;
 
-async function loadChartData() {
-    const response = await fetch("/chart_data");
-    const data = await response.json();
-    const ctx = document.getElementById("deptChart").getContext("2d");
+const DEPT_COLORS = {
+    "General Medicine": "#00bbcc",
+    "Cardiology": "#e11d48",
+    "Emergency": "#dc2626",
+    "Orthopedics": "#f59e0b",
+    "Pediatrics": "#8b5cf6"
+};
 
-    if (!chart) {
-        chart = new Chart(ctx, {
-            type: "bar",
-            data: {
-                labels: data.departments,
-                datasets: [{
-                    label: "Waiting Patients",
-                    data: data.counts,
-                    borderRadius: 8
-                }]
-            },
-            options: {
-                responsive: true,
-                plugins: {
-                    legend: { display: false }
+async function loadChartData() {
+    try {
+        const response = await fetch("/chart_data");
+        const data = await response.json();
+        const ctx = document.getElementById("deptChart").getContext("2d");
+
+        const backgroundColors = data.departments.map(d => DEPT_COLORS[d] || "#00bbcc");
+
+        if (!chart) {
+            chart = new Chart(ctx, {
+                type: "bar",
+                data: {
+                    labels: data.departments,
+                    datasets: [{
+                        label: "Active Patients",
+                        data: data.counts,
+                        backgroundColor: backgroundColors,
+                        borderRadius: 8,
+                        borderWidth: 1,
+                        borderColor: "#e2e8f0"
+                    }]
                 },
-                scales: {
-                    y: { beginAtZero: true }
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return ` ${context.label}: ${context.raw} active patients`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                font: { weight: 'bold', size: 12 }
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            ticks: { precision: 0, stepSize: 1 }
+                        }
+                    }
                 }
-            }
-        });
-    } else {
-        chart.data.labels = data.departments;
-        chart.data.datasets[0].data = data.counts;
-        chart.update();
+            });
+        } else {
+            chart.data.labels = data.departments;
+            chart.data.datasets[0].data = data.counts;
+            chart.data.datasets[0].backgroundColor = backgroundColors;
+            chart.update();
+        }
+    } catch(e) {
+        console.error("Chart load error:", e);
     }
 }
 

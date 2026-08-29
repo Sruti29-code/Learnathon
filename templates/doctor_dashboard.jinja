@@ -555,6 +555,59 @@
             box-shadow: 0 8px 20px var(--teal-glow);
         }
 
+        /* ── Lab Order Button ── */
+        .lab-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 14px;
+            border-radius: var(--radius-pill);
+            font-family: 'Poppins', sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            border: 1.5px solid #6366f1;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            background: rgba(99, 102, 241, 0.08);
+            color: #6366f1;
+        }
+
+        .lab-btn:hover {
+            background: #6366f1;
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+            transform: translateY(-2px);
+        }
+
+        /* ── Modal Overlay ── */
+        .lab-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(7, 30, 34, 0.55);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .lab-modal-box {
+            background: #fff;
+            width: 90%;
+            max-width: 520px;
+            border-radius: 20px;
+            padding: 28px;
+            box-shadow: 0 20px 50px rgba(0, 50, 60, 0.25);
+            border: 1px solid var(--border);
+            animation: modalPop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes modalPop {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
         /* ── Emergency card overrides ── */
         .emergency-card {
             border-color: var(--coral-border) !important;
@@ -719,6 +772,7 @@
                     <tr>
                         <th>Patient</th>
                         <th>Priority</th>
+                        <th>Bed</th>
                         <th>Action</th>
                     </tr>
                 </thead>
@@ -737,9 +791,23 @@
                             </span>
                         </td>
                         <td>
-                            <a href="{{ url_for('complete_patient', patient_id=patient.id) }}" class="complete-btn">
-                                ✓ Completed
-                            </a>
+                            {% if patient.bed_number %}
+                                <span style="display:inline-block; padding: 3px 8px; border-radius: 6px; font-weight:700; font-size:11px; background: rgba(0, 187, 204, 0.15); color: #007a88; font-family:'JetBrains Mono',monospace;">
+                                    🛏️ {{ patient.bed_number }}
+                                </span>
+                            {% else %}
+                                <span style="font-size:12px; color: var(--text-muted);">Not Assigned</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div style="display: flex; gap: 8px; align-items: center;">
+                                <button type="button" class="lab-btn" onclick="openLabModal('{{ patient.id }}', '{{ patient.name }}', '{{ patient.department }}', '{{ patient.disease }}', '{{ patient.oxygen or 98 }}', '{{ patient.temperature or 98.6 }}')">
+                                    🧪 Order Lab
+                                </button>
+                                <a href="{{ url_for('complete_patient', patient_id=patient.id) }}" class="complete-btn">
+                                    ✓ Completed
+                                </a>
+                            </div>
                         </td>
                     </tr>
                     {% endfor %}
@@ -759,6 +827,7 @@
                     <tr>
                         <th>Patient</th>
                         <th>Priority</th>
+                        <th>Bed Assigned</th>
                         <th>Action</th>
                     </tr>
                 </thead>
@@ -777,9 +846,25 @@
                             </span>
                         </td>
                         <td>
-                            <a href="{{ url_for('complete_patient', patient_id=patient.id) }}" class="complete-btn">
-                                ✓ Completed
-                            </a>
+                            {% if patient.bed_number %}
+                                <span style="display:inline-block; padding: 4px 10px; border-radius: 99px; font-weight:700; font-size:12px; background: rgba(255, 77, 106, 0.15); color: #ff4d6a; font-family:'JetBrains Mono',monospace; border: 1px solid rgba(255,77,106,0.3);">
+                                    🛏️ {{ patient.bed_number }}
+                                </span>
+                            {% else %}
+                                <span style="display:inline-block; padding: 3px 8px; border-radius: 6px; font-weight:600; font-size:11px; background: #fee2e2; color: #b91c1c;">
+                                    ⚠️ No Bed Available
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div style="display: flex; gap: 8px; align-items: center;">
+                                <button type="button" class="lab-btn" style="border-color:#ff4d6a; color:#ff4d6a; background:rgba(255,77,106,0.08);" onclick="openLabModal('{{ patient.id }}', '{{ patient.name }}', '{{ patient.department }}', '{{ patient.disease }}', '{{ patient.oxygen or 88 }}', '{{ patient.temperature or 101.5 }}')">
+                                    🧪 Order Lab
+                                </button>
+                                <a href="{{ url_for('complete_patient', patient_id=patient.id) }}" class="complete-btn">
+                                    ✓ Completed
+                                </a>
+                            </div>
                         </td>
                     </tr>
                     {% endfor %}
@@ -789,6 +874,128 @@
     </div>
 
 </div><!-- end page-wrap -->
+
+<!-- ================= LAB ORDER MODAL ================= -->
+<div id="labModalOverlay" class="lab-modal-overlay" onclick="handleOverlayClick(event)">
+    <div class="lab-modal-box">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 12px;">
+            <h3 style="font-size: 17px; font-weight: 800; color: #071e22; display: flex; align-items: center; gap: 8px;">
+                🧪 Clinical Diagnostic Lab Order
+            </h3>
+            <button type="button" onclick="closeLabModal()" style="background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text-muted);">&times;</button>
+        </div>
+
+        <!-- Patient Context Info -->
+        <div style="background: #f8fafc; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 16px;">
+            <div style="display: flex; justify-content: space-between; font-size: 13px;">
+                <span style="color: var(--text-muted);">Patient:</span>
+                <strong id="modalPatientName" style="color: #071e22;">-</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 12px; margin-top: 4px;">
+                <span style="color: var(--text-muted);">Department / Disease:</span>
+                <span id="modalDeptDisease" style="font-weight: 600; color: #007a88;">-</span>
+            </div>
+        </div>
+
+        <!-- AI Clinical Diagnostic Recommendation Box -->
+        <div id="modalAiRecBox" style="background: #eef2ff; border: 1px solid #c7d2fe; padding: 10px 14px; border-radius: 10px; margin-bottom: 16px; font-size: 12px; color: #3730a3; display: flex; align-items: center; gap: 8px;">
+            <span>🤖</span>
+            <span id="modalAiRecText">AI Clinical Suggestion: Standard Diagnostic Workup</span>
+        </div>
+
+        <!-- Order Form -->
+        <form method="POST" action="/doctor/order-lab">
+            <input type="hidden" id="modalPatientId" name="patient_id" value="">
+
+            <div style="margin-bottom: 14px;">
+                <label style="display: block; font-size: 12px; font-weight: 700; color: #1a3d42; margin-bottom: 6px;">Select Diagnostic Test</label>
+                <select id="modalTestSelect" name="test_name" required style="width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); font-size: 13px; background: #fff;">
+                    <option value="CBC">CBC – Complete Blood Count</option>
+                    <option value="KFT">KFT – Kidney Function Test</option>
+                    <option value="LFT">LFT – Liver Function Test</option>
+                    <option value="ABG">ABG – Arterial Blood Gas</option>
+                    <option value="CRP">CRP – C-Reactive Protein (Inflammatory)</option>
+                    <option value="Serum Electrolytes">Serum Electrolytes (Na/K/Cl)</option>
+                    <option value="Chest X-Ray">Chest X-Ray (Radiology)</option>
+                    <option value="ECG / Troponin">ECG / Troponin (Cardiac Markers)</option>
+                </select>
+            </div>
+
+            <div style="margin-bottom: 14px;">
+                <label style="display: block; font-size: 12px; font-weight: 700; color: #1a3d42; margin-bottom: 6px;">Clinical Priority (SLA Target)</label>
+                <select id="modalPrioritySelect" name="priority" required style="width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); font-size: 13px; background: #fff;">
+                    <option value="Stat">Stat (Emergency – Target SLA: 60 mins)</option>
+                    <option value="Urgent">Urgent (Urgent – Target SLA: 120 mins)</option>
+                    <option value="Routine" selected>Routine (Standard – Target SLA: 240 mins)</option>
+                </select>
+            </div>
+
+            <div style="margin-bottom: 18px;">
+                <label style="display: block; font-size: 12px; font-weight: 700; color: #1a3d42; margin-bottom: 6px;">Clinical Indication / Doctor Notes</label>
+                <input type="text" name="notes" placeholder="e.g. Rule out acute infection, monitor electrolytes" style="width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); font-size: 13px;">
+            </div>
+
+            <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                <button type="button" onclick="closeLabModal()" style="padding: 9px 18px; border-radius: 99px; border: 1px solid var(--border); background: #fff; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--text-sub);">
+                    Cancel
+                </button>
+                <button type="submit" style="padding: 9px 20px; border-radius: 99px; border: none; background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);">
+                    🚀 Submit Lab Order
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openLabModal(patientId, patientName, department, disease, oxygen, temp) {
+    document.getElementById('modalPatientId').value = patientId;
+    document.getElementById('modalPatientName').textContent = patientName + ' (ID: #' + patientId + ')';
+    document.getElementById('modalDeptDisease').textContent = (department || 'General') + ' · ' + (disease || 'Consultation');
+
+    // AI Clinical Rule Recommendation
+    const oxy = parseFloat(oxygen) || 98;
+    const t = parseFloat(temp) || 98.6;
+    const dis = (disease || '').toLowerCase();
+    const testSelect = document.getElementById('modalTestSelect');
+    const priSelect = document.getElementById('modalPrioritySelect');
+    const recText = document.getElementById('modalAiRecText');
+
+    if (oxy < 90 || dis.includes('asthma')) {
+        testSelect.value = 'ABG';
+        priSelect.value = 'Stat';
+        recText.innerHTML = '<strong>AI Suggestion:</strong> Recommend <strong>ABG (Stat)</strong> due to low oxygen saturation (' + oxy + '%) / respiratory distress.';
+    } else if (t > 100.5 || dis.includes('fever') || dis.includes('infection')) {
+        testSelect.value = 'CBC';
+        priSelect.value = 'Urgent';
+        recText.innerHTML = '<strong>AI Suggestion:</strong> Recommend <strong>CBC & CRP (Urgent)</strong> due to elevated temperature (' + t + '°F) / suspected infection.';
+    } else if (dis.includes('diabetes')) {
+        testSelect.value = 'KFT';
+        priSelect.value = 'Routine';
+        recText.innerHTML = '<strong>AI Suggestion:</strong> Recommend <strong>KFT (Routine)</strong> for renal and metabolic evaluation.';
+    } else if (department.toLowerCase().includes('cardio') || dis.includes('heart') || dis.includes('chest')) {
+        testSelect.value = 'ECG / Troponin';
+        priSelect.value = 'Stat';
+        recText.innerHTML = '<strong>AI Suggestion:</strong> Recommend <strong>ECG / Troponin (Stat)</strong> for cardiac workup.';
+    } else {
+        testSelect.value = 'CBC';
+        priSelect.value = 'Routine';
+        recText.innerHTML = '<strong>AI Suggestion:</strong> Standard diagnostic screening (<strong>CBC / Routine</strong>).';
+    }
+
+    document.getElementById('labModalOverlay').style.display = 'flex';
+}
+
+function closeLabModal() {
+    document.getElementById('labModalOverlay').style.display = 'none';
+}
+
+function handleOverlayClick(event) {
+    if (event.target === document.getElementById('labModalOverlay')) {
+        closeLabModal();
+    }
+}
+</script>
 
 </body>
 </html>

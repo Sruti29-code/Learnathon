@@ -121,8 +121,36 @@ CREATE TABLE patients (
     priority_score FLOAT DEFAULT 0,
     completed_at DATETIME,
     duration_explanation TEXT,
-    no_show_explanation TEXT
+    no_show_explanation TEXT,
+    bed_number VARCHAR(10) DEFAULT NULL
 );
+
+-- =========================
+-- TABLE: beds
+-- =========================
+CREATE TABLE IF NOT EXISTS beds (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    bed_number VARCHAR(10) UNIQUE NOT NULL,
+    status ENUM('available', 'occupied') DEFAULT 'available',
+    patient_id INT DEFAULT NULL,
+    assigned_at DATETIME DEFAULT NULL,
+    released_at DATETIME DEFAULT NULL,
+    FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE SET NULL
+);
+
+-- Initialize 50 beds (B001 to B050)
+INSERT INTO beds (bed_number, status) VALUES
+('B001', 'available'), ('B002', 'available'), ('B003', 'available'), ('B004', 'available'), ('B005', 'available'),
+('B006', 'available'), ('B007', 'available'), ('B008', 'available'), ('B009', 'available'), ('B010', 'available'),
+('B011', 'available'), ('B012', 'available'), ('B013', 'available'), ('B014', 'available'), ('B015', 'available'),
+('B016', 'available'), ('B017', 'available'), ('B018', 'available'), ('B019', 'available'), ('B020', 'available'),
+('B021', 'available'), ('B022', 'available'), ('B023', 'available'), ('B024', 'available'), ('B025', 'available'),
+('B026', 'available'), ('B027', 'available'), ('B028', 'available'), ('B029', 'available'), ('B030', 'available'),
+('B031', 'available'), ('B032', 'available'), ('B033', 'available'), ('B034', 'available'), ('B035', 'available'),
+('B036', 'available'), ('B037', 'available'), ('B038', 'available'), ('B039', 'available'), ('B040', 'available'),
+('B041', 'available'), ('B042', 'available'), ('B043', 'available'), ('B044', 'available'), ('B045', 'available'),
+('B046', 'available'), ('B047', 'available'), ('B048', 'available'), ('B049', 'available'), ('B050', 'available')
+ON DUPLICATE KEY UPDATE id=id;
 
 -- (Only 2 sample inserts shown below due to size; repeat for all rows if needed)
 
@@ -208,3 +236,39 @@ FROM (
          (SELECT @row := 0) r
     LIMIT 1000
 ) numbers;
+
+-- =========================
+-- TABLE: lab_orders
+-- =========================
+CREATE TABLE IF NOT EXISTS lab_orders (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    order_id VARCHAR(50) UNIQUE NOT NULL,
+    patient_id INT NOT NULL,
+    test_name VARCHAR(100) NOT NULL,
+    ordered_at DATETIME NOT NULL,
+    collected_at DATETIME NOT NULL,
+    resulted_at DATETIME DEFAULT NULL,
+    priority VARCHAR(20) NOT NULL,
+    department VARCHAR(100) NOT NULL,
+    status ENUM('completed', 'pending') DEFAULT 'pending',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- =========================
+-- TABLE: operations_audit_logs
+-- =========================
+CREATE TABLE IF NOT EXISTS operations_audit_logs (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+    event_type VARCHAR(100) NOT NULL,
+    severity ENUM('INFO', 'WARNING', 'HIGH', 'CRITICAL') DEFAULT 'INFO',
+    patient_id INT DEFAULT NULL,
+    department VARCHAR(100) DEFAULT NULL,
+    entity_type VARCHAR(50) DEFAULT NULL,
+    entity_id VARCHAR(50) DEFAULT NULL,
+    previous_state TEXT DEFAULT NULL,
+    new_state TEXT DEFAULT NULL,
+    reason TEXT NOT NULL,
+    decision_source VARCHAR(100) NOT NULL,
+    actor VARCHAR(100) DEFAULT 'System'
+);

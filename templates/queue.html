@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Select Queue — ExploreX Care</title>
-    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <title>Live Patient Queue – ExploreX Care</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
             --teal-primary: #00C6B3;
@@ -17,6 +17,9 @@
             --text-muted: #6B9090;
             --mono: 'Space Mono', monospace;
             --sans: 'DM Sans', sans-serif;
+            --high-priority: #DC2626;
+            --med-priority: #D97706;
+            --low-priority: #059669;
         }
 
         * {
@@ -31,60 +34,133 @@
             color: var(--text-primary);
             min-height: 100vh;
             display: flex;
+            flex-direction: column;
             align-items: center;
-            justify-content: center;
-            padding: 32px;
+            padding: 24px 16px;
         }
 
-        .card {
+        .navbar-strip {
+            width: 100%;
+            max-width: 900px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--teal-dark);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            background: #fff;
+            padding: 8px 16px;
+            border-radius: 99px;
+            border: 1px solid var(--border);
+            box-shadow: 0 2px 8px rgba(0, 198, 179, 0.06);
+            transition: all 0.2s ease;
+        }
+
+        .back-link:hover {
+            transform: translateX(-2px);
+            background: var(--teal-light);
+        }
+
+        .live-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--mono);
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--teal-dark);
+            background: #fff;
+            padding: 6px 14px;
+            border-radius: 99px;
+            border: 1px solid var(--border);
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #10b981;
+            box-shadow: 0 0 10px #10b981;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.3); opacity: 0.6; }
+        }
+
+        .main-card {
             background: var(--surface);
             border: 1px solid var(--border);
             border-radius: 20px;
-            padding: 40px;
+            padding: 32px;
             width: 100%;
-            max-width: 480px;
-            box-shadow: 0 4px 24px rgba(0, 198, 179, 0.08);
+            max-width: 900px;
+            box-shadow: 0 6px 30px rgba(0, 198, 179, 0.08);
+            margin-bottom: 24px;
         }
 
-        /* Card header strip */
         .card-header {
             display: flex;
             align-items: center;
-            gap: 12px;
-            margin-bottom: 36px;
+            gap: 14px;
+            margin-bottom: 28px;
+            padding-bottom: 18px;
+            border-bottom: 1px solid var(--border);
         }
 
         .card-header-icon {
-            width: 42px;
-            height: 42px;
+            width: 48px;
+            height: 48px;
             background: linear-gradient(135deg, var(--teal-primary), var(--teal-dark));
-            border-radius: 10px;
+            border-radius: 12px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.1rem;
+            font-size: 1.3rem;
+            color: #fff;
             flex-shrink: 0;
+            box-shadow: 0 4px 14px rgba(0, 198, 179, 0.3);
         }
 
         .card-header-text h1 {
             font-family: var(--mono);
-            font-size: 1.1rem;
+            font-size: 1.25rem;
             font-weight: 700;
             color: var(--text-primary);
             letter-spacing: -0.3px;
         }
 
         .card-header-text p {
-            font-size: 0.8rem;
+            font-size: 0.82rem;
             color: var(--text-muted);
             margin-top: 2px;
-            letter-spacing: 0.04em;
             text-transform: uppercase;
+            letter-spacing: 0.05em;
         }
 
-        /* Field group */
+        /* Selector row */
+        .selector-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 28px;
+        }
+
+        @media (max-width: 640px) {
+            .selector-grid { grid-template-columns: 1fr; }
+        }
+
         .field-group {
-            margin-bottom: 24px;
+            position: relative;
         }
 
         .field-label {
@@ -122,20 +198,20 @@
             -webkit-appearance: none;
             background: var(--teal-light);
             border: 1.5px solid var(--border);
-            border-radius: 10px;
+            border-radius: 12px;
             padding: 13px 42px 13px 16px;
             font-family: var(--sans);
             font-size: 0.95rem;
-            font-weight: 500;
+            font-weight: 600;
             color: var(--text-primary);
             cursor: pointer;
-            transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+            transition: all 0.2s ease;
             outline: none;
         }
 
         select:focus {
             border-color: var(--teal-primary);
-            box-shadow: 0 0 0 3px rgba(0, 198, 179, 0.15);
+            box-shadow: 0 0 0 3px rgba(0, 198, 179, 0.18);
             background: #FFFFFF;
         }
 
@@ -144,118 +220,283 @@
             cursor: not-allowed;
         }
 
-        /* Divider with arrow */
-        .step-divider {
-            display: flex;
+        /* Doctor Queue Stats Bar */
+        .doctor-info-banner {
+            display: none;
+            background: linear-gradient(135deg, #0b3c5d, #007799);
+            color: #fff;
+            border-radius: 14px;
+            padding: 18px 24px;
+            margin-bottom: 24px;
             align-items: center;
-            justify-content: center;
-            gap: 12px;
-            margin: 24px 0;
-            color: var(--border);
+            justify-content: space-between;
+            box-shadow: 0 6px 20px rgba(11, 60, 93, 0.15);
         }
 
-        .step-divider::before,
-        .step-divider::after {
-            content: '';
-            flex: 1;
-            height: 1px;
-            background: var(--border);
+        .doctor-info-banner.active {
+            display: flex;
         }
 
-        .step-divider span {
-            font-size: 1rem;
-            color: var(--teal-primary);
+        .doc-title-group h3 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 3px;
         }
 
-        /* Step numbers */
-        .step-number {
+        .doc-title-group p {
+            font-size: 0.82rem;
+            opacity: 0.85;
+            font-family: var(--mono);
+        }
+
+        .doc-stats-group {
+            display: flex;
+            gap: 24px;
+        }
+
+        .stat-badge-item {
+            text-align: right;
+        }
+
+        .stat-badge-item strong {
+            display: block;
+            font-size: 1.4rem;
+            font-family: var(--mono);
+            font-weight: 700;
+            color: #00ffcc;
+        }
+
+        .stat-badge-item span {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            opacity: 0.85;
+        }
+
+        /* Queue List Container */
+        .queue-container {
+            margin-top: 10px;
+        }
+
+        .queue-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 8px;
+        }
+
+        .queue-table th {
+            font-family: var(--mono);
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            padding: 8px 16px;
+            text-align: left;
+        }
+
+        .queue-row {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .queue-row:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 198, 179, 0.08);
+        }
+
+        .queue-row td {
+            padding: 14px 16px;
+            vertical-align: middle;
+            font-size: 0.92rem;
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .queue-row td:first-child {
+            border-left: 1px solid var(--border);
+            border-top-left-radius: 10px;
+            border-bottom-left-radius: 10px;
+        }
+
+        .queue-row td:last-child {
+            border-right: 1px solid var(--border);
+            border-top-right-radius: 10px;
+            border-bottom-right-radius: 10px;
+        }
+
+        .token-tag {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 20px;
-            height: 20px;
-            background: var(--teal-primary);
-            color: #fff;
-            border-radius: 50%;
             font-family: var(--mono);
-            font-size: 0.65rem;
             font-weight: 700;
-            margin-right: 8px;
-            vertical-align: middle;
-        }
-
-        /* Loading spinner inline */
-        .loading-hint {
-            display: none;
-            align-items: center;
-            gap: 6px;
-            font-size: 0.78rem;
+            font-size: 0.88rem;
+            padding: 4px 10px;
+            border-radius: 6px;
+            background: var(--teal-light);
             color: var(--teal-dark);
-            margin-top: 8px;
+            border: 1px solid var(--teal-primary);
         }
 
-        .loading-hint.visible {
-            display: flex;
+        .priority-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 99px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
         }
 
-        .spinner {
-            width: 12px;
-            height: 12px;
-            border: 2px solid var(--border);
-            border-top-color: var(--teal-primary);
-            border-radius: 50%;
-            animation: spin 0.7s linear infinite;
+        .priority-high {
+            background: rgba(220, 38, 38, 0.12);
+            color: var(--high-priority);
+            border: 1px solid rgba(220, 38, 38, 0.3);
         }
 
-        @keyframes spin {
-            to { transform: rotate(360deg); }
+        .priority-med {
+            background: rgba(217, 119, 6, 0.12);
+            color: var(--med-priority);
+            border: 1px solid rgba(217, 119, 6, 0.3);
+        }
+
+        .priority-low {
+            background: rgba(5, 150, 105, 0.12);
+            color: var(--low-priority);
+            border: 1px solid rgba(5, 150, 105, 0.3);
+        }
+
+        .bed-tag {
+            font-family: var(--mono);
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: #0b3c5d;
+            background: #eef4f8;
+            padding: 3px 8px;
+            border-radius: 6px;
+        }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 48px 24px;
+            color: var(--text-muted);
+        }
+
+        .empty-state-icon {
+            font-size: 3rem;
+            margin-bottom: 12px;
+        }
+
+        .empty-state h3 {
+            font-size: 1.1rem;
+            color: var(--text-primary);
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .empty-state p {
+            font-size: 0.88rem;
         }
     </style>
 </head>
 <body>
 
-    <div class="card">
+    <div class="navbar-strip">
+        <a href="/" class="back-link">← Return to Home</a>
+        <div class="live-indicator">
+            <span class="pulse-dot"></span>
+            LIVE RADAR ACTIVE
+        </div>
+    </div>
+
+    <div class="main-card">
         <div class="card-header">
             <div class="card-header-icon">🏥</div>
             <div class="card-header-text">
-                <h1>Live Queue Viewer</h1>
-                <p>Real-time hospital intelligence</p>
+                <h1>Live Patient Queue Monitor</h1>
+                <p>Real-Time Hospital Consultation & Priority Radar</p>
             </div>
         </div>
 
-        <!-- Department -->
-        <div class="field-group">
-            <label class="field-label" for="departmentSelect">
-                <span class="step-number">1</span> Select Department
-            </label>
-            <div class="select-wrapper">
-                <select id="departmentSelect">
-                    <option value="">Choose a department…</option>
-                    <option>General Medicine</option>
-                    <option>Cardiology</option>
-                    <option>Neurology</option>
-                    <option>Orthopedics</option>
-                    <option>Pediatrics</option>
-                    <option>Emergency</option>
-                </select>
+        <!-- Selectors -->
+        <div class="selector-grid">
+            <div class="field-group">
+                <label class="field-label" for="departmentSelect">Step 1: Department</label>
+                <div class="select-wrapper">
+                    <select id="departmentSelect">
+                        <option value="">Choose a department…</option>
+                        <option value="General Medicine">General Medicine</option>
+                        <option value="Cardiology">Cardiology</option>
+                        <option value="Emergency">Emergency</option>
+                        <option value="Orthopedics">Orthopedics</option>
+                        <option value="Pediatrics">Pediatrics</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="field-group">
+                <label class="field-label" for="doctorSelect">Step 2: On-Duty Doctor</label>
+                <div class="select-wrapper">
+                    <select id="doctorSelect" disabled>
+                        <option value="">Select department first…</option>
+                    </select>
+                </div>
             </div>
         </div>
 
-        <div class="step-divider"><span>↓</span></div>
-
-        <!-- Doctor -->
-        <div class="field-group">
-            <label class="field-label" for="doctorSelect">
-                <span class="step-number">2</span> Select Doctor
-            </label>
-            <div class="select-wrapper">
-                <select id="doctorSelect" disabled>
-                    <option value="">Select a department first…</option>
-                </select>
+        <!-- Doctor Info Banner -->
+        <div class="doctor-info-banner" id="doctorBanner">
+            <div class="doc-title-group">
+                <h3 id="bannerDoctorName">Dr. Specialist</h3>
+                <p id="bannerDeptName">Department of Cardiology</p>
             </div>
-            <div class="loading-hint" id="loadingHint">
-                <div class="spinner"></div>
-                Fetching doctors…
+            <div class="doc-stats-group">
+                <div class="stat-badge-item">
+                    <strong id="bannerWaitingCount">0</strong>
+                    <span>Waiting in Queue</span>
+                </div>
+                <div class="stat-badge-item">
+                    <strong id="bannerEstDelay">0m</strong>
+                    <span>Est. Queue Delay</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Queue Content -->
+        <div class="queue-container" id="queueContainer">
+            <div class="empty-state" id="initialPrompt">
+                <div class="empty-state-icon">📋</div>
+                <h3>Select a Department and Doctor</h3>
+                <p>Choose a department and on-duty physician above to monitor their live patient queue.</p>
+            </div>
+
+            <div id="queueTableWrapper" style="display: none;">
+                <table class="queue-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 15%;">Queue Position</th>
+                            <th style="width: 15%;">Token #</th>
+                            <th style="width: 25%;">Patient Name</th>
+                            <th style="width: 15%;">Priority</th>
+                            <th style="width: 15%;">Bed Assigned</th>
+                            <th style="width: 15%;">Est. Consult</th>
+                        </tr>
+                    </thead>
+                    <tbody id="queueTableBody">
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="empty-state" id="noPatientsState" style="display: none;">
+                <div class="empty-state-icon">✨</div>
+                <h3>All Caught Up!</h3>
+                <p>No patients currently waiting in this doctor's queue.</p>
             </div>
         </div>
     </div>
@@ -263,49 +504,162 @@
     <script>
         const departmentSelect = document.getElementById("departmentSelect");
         const doctorSelect = document.getElementById("doctorSelect");
-        const loadingHint = document.getElementById("loadingHint");
+        const doctorBanner = document.getElementById("doctorBanner");
+        const bannerDoctorName = document.getElementById("bannerDoctorName");
+        const bannerDeptName = document.getElementById("bannerDeptName");
+        const bannerWaitingCount = document.getElementById("bannerWaitingCount");
+        const bannerEstDelay = document.getElementById("bannerEstDelay");
+        
+        const initialPrompt = document.getElementById("initialPrompt");
+        const queueTableWrapper = document.getElementById("queueTableWrapper");
+        const queueTableBody = document.getElementById("queueTableBody");
+        const noPatientsState = document.getElementById("noPatientsState");
 
+        let activeDoctorId = null;
+        let pollTimer = null;
+
+        // Populate doctors when department changes
         departmentSelect.addEventListener("change", function () {
             const dept = this.value;
+            clearInterval(pollTimer);
+            doctorBanner.classList.remove("active");
+            queueTableWrapper.style.display = "none";
+            noPatientsState.style.display = "none";
+            initialPrompt.style.display = "block";
 
             if (!dept) {
-                doctorSelect.innerHTML = "<option value=''>Select a department first…</option>";
+                doctorSelect.innerHTML = "<option value=''>Select department first…</option>";
                 doctorSelect.disabled = true;
                 return;
             }
 
-            // Show loading state
             doctorSelect.disabled = true;
-            doctorSelect.innerHTML = "<option value=''>Loading…</option>";
-            loadingHint.classList.add("visible");
+            doctorSelect.innerHTML = "<option value=''>Loading on-duty doctors…</option>";
 
             fetch(`/api/doctors_by_department?department=${encodeURIComponent(dept)}`)
-                .then(response => response.json())
-                .then(data => {
-                    loadingHint.classList.remove("visible");
-                    doctorSelect.innerHTML = "<option value=''>Choose a doctor…</option>";
-                    data.forEach(function (doc) {
-                        const option = document.createElement("option");
-                        option.value = doc.id;
-                        option.textContent = doc.name;
-                        doctorSelect.appendChild(option);
-                    });
-                    doctorSelect.disabled = false;
+                .then(res => res.json())
+                .then(docs => {
+                    if (docs && docs.length > 0) {
+                        doctorSelect.innerHTML = "<option value=''>Choose an on-duty doctor…</option>";
+                        docs.forEach(doc => {
+                            const opt = document.createElement("option");
+                            opt.value = doc.id;
+                            opt.textContent = `Dr. ${doc.name} ${doc.is_active ? '(Active)' : '(Off-Duty)'}`;
+                            doctorSelect.appendChild(opt);
+                        });
+                        doctorSelect.disabled = false;
+                    } else {
+                        doctorSelect.innerHTML = "<option value=''>No doctors found in this department</option>";
+                        doctorSelect.disabled = true;
+                    }
                 })
-                .catch(() => {
-                    loadingHint.classList.remove("visible");
-                    doctorSelect.innerHTML = "<option value=''>Failed to load — try again</option>";
+                .catch(err => {
+                    doctorSelect.innerHTML = "<option value=''>Error loading doctors</option>";
                     doctorSelect.disabled = true;
                 });
         });
 
+        // Load and poll queue when doctor selected
         doctorSelect.addEventListener("change", function () {
-            const doctorId = this.value;
-            if (doctorId) {
-                window.location.href = `/live_queue/${doctorId}`;
+            activeDoctorId = this.value;
+            clearInterval(pollTimer);
+
+            if (!activeDoctorId) {
+                doctorBanner.classList.remove("active");
+                queueTableWrapper.style.display = "none";
+                noPatientsState.style.display = "none";
+                initialPrompt.style.display = "block";
+                return;
+            }
+
+            const selectedDocName = doctorSelect.options[doctorSelect.selectedIndex].text;
+            bannerDoctorName.textContent = selectedDocName;
+            bannerDeptName.textContent = `Department of ${departmentSelect.value}`;
+            doctorBanner.classList.add("active");
+            initialPrompt.style.display = "none";
+
+            fetchDoctorQueue();
+            pollTimer = setInterval(fetchDoctorQueue, 5000); // 5-second live refresh
+        });
+
+        function fetchDoctorQueue() {
+            if (!activeDoctorId) return;
+
+            fetch(`/live_queue/${activeDoctorId}`)
+                .then(res => res.json())
+                .then(patients => {
+                    bannerWaitingCount.textContent = patients.length;
+                    
+                    let totalEstDelay = 0;
+                    patients.forEach(p => {
+                        totalEstDelay += (p.consultation_duration || 15);
+                    });
+                    bannerEstDelay.textContent = `${Math.round(totalEstDelay)}m`;
+
+                    if (patients.length === 0) {
+                        queueTableWrapper.style.display = "none";
+                        noPatientsState.style.display = "block";
+                    } else {
+                        noPatientsState.style.display = "none";
+                        queueTableWrapper.style.display = "block";
+                        
+                        queueTableBody.innerHTML = "";
+                        patients.forEach((p, idx) => {
+                            const tr = document.createElement("tr");
+                            tr.className = "queue-row";
+
+                            let priorityClass = "priority-low";
+                            let priorityLabel = p.priority || "LOW";
+                            if (p.priority === "HIGH" || p.status === "emergency") {
+                                priorityClass = "priority-high";
+                                priorityLabel = "🚨 " + priorityLabel;
+                            } else if (p.priority === "MEDIUM") {
+                                priorityClass = "priority-med";
+                            }
+
+                            const bedText = p.bed_number ? `<span class="bed-tag">🛏️ ${p.bed_number}</span>` : `<span style="color:#94a3b8;">—</span>`;
+                            const durationText = `${p.consultation_duration || 15} mins`;
+
+                            tr.innerHTML = `
+                                <td><strong style="font-family: var(--mono); color: var(--teal-dark);">#${idx + 1}</strong></td>
+                                <td><span class="token-tag">Token #${p.id}</span></td>
+                                <td><strong>${escapeHtml(p.name)}</strong></td>
+                                <td><span class="priority-badge ${priorityClass}">${priorityLabel}</span></td>
+                                <td>${bedText}</td>
+                                <td><span style="font-family: var(--mono); font-size: 0.85rem;">${durationText}</span></td>
+                            `;
+                            queueTableBody.appendChild(tr);
+                        });
+                    }
+                })
+                .catch(err => {
+                    console.error("Queue fetch error:", err);
+                });
+        }
+
+        function escapeHtml(text) {
+            if (!text) return "";
+            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        // Auto-select if URL has query parameters
+        window.addEventListener("DOMContentLoaded", () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const deptParam = urlParams.get("department");
+            const docParam = urlParams.get("doctor_id");
+
+            if (deptParam) {
+                departmentSelect.value = deptParam;
+                departmentSelect.dispatchEvent(new Event("change"));
+                
+                if (docParam) {
+                    setTimeout(() => {
+                        doctorSelect.value = docParam;
+                        doctorSelect.dispatchEvent(new Event("change"));
+                    }, 500);
+                }
             }
         });
     </script>
-
 </body>
 </html>

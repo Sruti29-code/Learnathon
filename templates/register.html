@@ -135,6 +135,7 @@
             departmentSelect.addEventListener("change", function () {
 
                 if (this.value === "Emergency") {
+                    document.getElementById("bedRequirementSelect").value = "Emergency Bed";
 
                     vitalsSection.style.display = "none";
                     diseaseSection.style.display = "none";
@@ -259,6 +260,16 @@
                     <option value="Orthopedics">Orthopedics</option>
                     <option value="Pediatrics">Pediatrics</option>
                     <option value="Emergency">🚨 Emergency</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Bed Requirement</label>
+                <select name="bed_requirement" id="bedRequirementSelect" required>
+                    <option value="None">None – No Bed Required</option>
+                    <option value="General Ward Bed">General Ward Bed</option>
+                    <option value="Emergency Bed">Emergency Bed</option>
+                    <option value="Cabin Room Bed">Cabin Room Bed</option>
                 </select>
             </div>
 

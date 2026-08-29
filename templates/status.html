@@ -171,7 +171,15 @@
             </span>
         </p>
         <p><strong>Status:</strong> {{ patient.status }}</p>
-
+        <p><strong>Bed Number:</strong> 
+            {% if patient.bed_number %}
+                <span style="font-weight: bold; color: #c0392b;">🛏️ {{ patient.bed_number }}</span>
+            {% elif patient.priority.strip().upper() == 'HIGH' or patient.department == 'Emergency' %}
+                <span style="font-weight: bold; color: #c0392b;">⚠️ No beds currently available.</span>
+            {% else %}
+                <span style="color: #7f8c8d;">Not Assigned</span>
+            {% endif %}
+        </p>
         <p><strong>Queue Position:</strong>
         <p>
             <strong>Queue Position:</strong>

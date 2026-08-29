@@ -1,0 +1,210 @@
+{% extends "admin/base.html" %}
+
+{% block content %}
+
+<!-- ================= PAGE HEADER ================= -->
+<div class="page-header">
+    <div>
+        <h1>🛏️ Hospital Bed Capacity & Occupancy Matrix</h1>
+        <p class="subtitle">Real-time status of all {{ occupancy.total }} hospital emergency beds (B001 – B{{ "%03d"|format(occupancy.total) }})</p>
+    </div>
+
+    <div class="header-actions">
+        <a href="/admin/bed-report" class="btn btn-secondary">
+            📄 Download Bed Summary PDF
+        </a>
+        <a href="/admin/dashboard" class="btn btn-primary">
+            ← Back to Dashboard
+        </a>
+    </div>
+</div>
+
+<!-- ================= OCCUPANCY KPI BANNER ================= -->
+<div class="section">
+    <div class="section-header">
+        <h2>Live Occupancy Overview</h2>
+        <span class="status-indicator">
+            {% if occupancy.percentage >= 90 %}
+                <span style="color: #ff4d6a; font-weight: 700;">🔴 Critical Bed Shortage</span>
+            {% elif occupancy.percentage >= 70 %}
+                <span style="color: #f59e0b; font-weight: 700;">🟡 High Occupancy</span>
+            {% else %}
+                <span style="color: #10b981; font-weight: 700;">🟢 Capacity Available</span>
+            {% endif %}
+        </span>
+    </div>
+
+    <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+        <div class="kpi-card highlight">
+            <h4>Total Bed Capacity</h4>
+            <div class="kpi-value">{{ occupancy.total }}</div>
+            <span style="font-size: 12px; color: var(--text-muted);">Hospital Capacity (B001-B{{ "%03d"|format(occupancy.total) }})</span>
+        </div>
+
+        <div class="kpi-card" style="border-left: 4px solid #ff4d6a;">
+            <h4>Occupied Beds</h4>
+            <div class="kpi-value" style="color: #ff4d6a;">{{ occupancy.occupied }}</div>
+            <span style="font-size: 12px; color: var(--text-muted);">Active Inpatients</span>
+        </div>
+
+        <div class="kpi-card" style="border-left: 4px solid #10b981;">
+            <h4>Available Beds</h4>
+            <div class="kpi-value" style="color: #10b981;">{{ occupancy.available }}</div>
+            <span style="font-size: 12px; color: var(--text-muted);">Ready for Emergency Cases</span>
+        </div>
+
+        <div class="kpi-card">
+            <h4>Occupancy Rate</h4>
+            <div class="kpi-value">{{ occupancy.percentage }}%</div>
+            <div style="background: #e2e8f0; border-radius: 99px; height: 12px; overflow: hidden; margin-top: 8px;">
+                <div style="background: linear-gradient(90deg, #10b981, {% if occupancy.percentage > 80 %}#ff4d6a{% else %}#00bbcc{% endif %}); height: 100%; width: {{ occupancy.percentage }}%; border-radius: 99px; transition: width 0.6s ease;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================= 150-BED VISUAL GRID ================= -->
+<div class="section">
+    <div class="section-header">
+        <h2>{{ occupancy.total }}-Bed Visual Matrix (B001 – B{{ "%03d"|format(occupancy.total) }})</h2>
+        <div style="display: flex; gap: 16px; font-size: 13px; font-weight: 600;">
+            <span style="display: flex; align-items: center; gap: 6px;">
+                <span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #10b981;"></span> Available ({{ occupancy.available }})
+            </span>
+            <span style="display: flex; align-items: center; gap: 6px;">
+                <span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #ff4d6a;"></span> Occupied ({{ occupancy.occupied }})
+            </span>
+        </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 12px; margin-top: 15px;">
+        {% for b in beds %}
+        <div style="
+            background: #fff;
+            border-radius: 12px;
+            padding: 12px 10px;
+            text-align: center;
+            border: 2px solid {% if b.status == 'occupied' %}#ff4d6a{% else %}#10b981{% endif %};
+            box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+            transition: transform 0.2s;
+        ">
+            <div style="font-family: 'JetBrains Mono', monospace; font-size: 15px; font-weight: 700; color: #071e22;">
+                {{ b.bed_number }}
+            </div>
+            <div style="margin-top: 4px;">
+                {% if b.status == 'occupied' %}
+                    <span style="
+                        display: inline-block;
+                        padding: 2px 8px;
+                        border-radius: 99px;
+                        font-size: 10px;
+                        font-weight: 700;
+                        background: rgba(255, 77, 106, 0.12);
+                        color: #ff4d6a;
+                    ">OCCUPIED</span>
+                    <div style="font-size: 11px; font-weight: 600; color: #1a3d42; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="{{ b.patient_name }}">
+                        {{ b.patient_name or 'Patient #' ~ b.patient_id }}
+                    </div>
+                {% else %}
+                    <span style="
+                        display: inline-block;
+                        padding: 2px 8px;
+                        border-radius: 99px;
+                        font-size: 10px;
+                        font-weight: 700;
+                        background: rgba(16, 185, 129, 0.12);
+                        color: #10b981;
+                    ">AVAILABLE</span>
+                    <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
+                        Ready
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- ================= DETAILED BED ROSTER ================= -->
+<div class="section">
+    <div class="section-header">
+        <h2>Detailed Bed Master Table</h2>
+    </div>
+
+    <div style="overflow-x: auto; background: #fff; border-radius: 14px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); border: 1px solid var(--border);">
+        <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
+            <thead>
+                <tr style="background: #f8fafc; border-bottom: 2px solid var(--border);">
+                    <th style="padding: 14px 18px; font-weight: 700; color: var(--text-sub);">Bed No.</th>
+                    <th style="padding: 14px 18px; font-weight: 700; color: var(--text-sub);">Bed Type</th>
+                    <th style="padding: 14px 18px; font-weight: 700; color: var(--text-sub);">Status</th>
+                    <th style="padding: 14px 18px; font-weight: 700; color: var(--text-sub);">Patient ID</th>
+                    <th style="padding: 14px 18px; font-weight: 700; color: var(--text-sub);">Patient Name</th>
+                    <th style="padding: 14px 18px; font-weight: 700; color: var(--text-sub);">Department</th>
+                    <th style="padding: 14px 18px; font-weight: 700; color: var(--text-sub);">Priority</th>
+                    <th style="padding: 14px 18px; font-weight: 700; color: var(--text-sub);">Assigned Time</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in beds %}
+                <tr style="border-bottom: 1px solid #edf2f7; {% if b.status == 'occupied' %}background: rgba(255, 77, 106, 0.02);{% endif %}">
+                    <td style="padding: 12px 18px; font-family: 'JetBrains Mono', monospace; font-weight: 700;">
+                        {{ b.bed_number }}
+                    </td>
+                    <td style="padding: 12px 18px; font-weight: 600; color: #0b3c5d;">
+                        {{ b.bed_type or 'General Ward Bed' }}
+                    </td>
+                    <td style="padding: 12px 18px;">
+                        {% if b.status == 'occupied' %}
+                            <span style="display: inline-block; padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; background: rgba(255,77,106,0.12); color: #ff4d6a;">
+                                OCCUPIED
+                            </span>
+                        {% else %}
+                            <span style="display: inline-block; padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; background: rgba(16,185,129,0.12); color: #10b981;">
+                                AVAILABLE
+                            </span>
+                        {% endif %}
+                    </td>
+                    <td style="padding: 12px 18px; color: var(--text-sub);">
+                        {% if b.patient_id %}
+                            #{{ b.patient_id }}
+                        {% else %}
+                            <span style="color: var(--text-muted);">-</span>
+                        {% endif %}
+                    </td>
+                    <td style="padding: 12px 18px; font-weight: 600;">
+                        {{ b.patient_name or '-' }}
+                    </td>
+                    <td style="padding: 12px 18px; color: var(--text-sub);">
+                        {{ b.department or '-' }}
+                    </td>
+                    <td style="padding: 12px 18px;">
+                        {% if b.priority %}
+                            <span style="
+                                display: inline-block;
+                                padding: 3px 8px;
+                                border-radius: 6px;
+                                font-size: 11px;
+                                font-weight: 700;
+                                {% if b.priority == 'HIGH' %}background: #fee2e2; color: #b91c1c;
+                                {% elif b.priority == 'MEDIUM' %}background: #fef3c7; color: #b45309;
+                                {% else %}background: #e0f2fe; color: #0369a1;{% endif %}
+                            ">
+                                {{ b.priority }}
+                            </span>
+                        {% else %}
+                            <span style="color: var(--text-muted);">-</span>
+                        {% endif %}
+                    </td>
+                    <td style="padding: 12px 18px; color: var(--text-muted); font-size: 12px;">
+                        {{ b.assigned_at or '-' }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
+

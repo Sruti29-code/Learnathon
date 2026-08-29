@@ -307,6 +307,23 @@
             <p><strong>Patient ID:</strong> {{ patient_id }}</p>
             <p><strong>Assigned Doctor:</strong> {{ doctor_name }}</p>
             <p><strong>Department:</strong> {{ department }}</p>
+            <p><strong>Bed Requirement:</strong> {{ bed_requirement or 'None – No Bed Required' }}</p>
+            <p><strong>Assigned Bed:</strong> 
+                {% if bed_number %}
+                    <span style="font-weight: 700; color: #e74c3c; font-size: 16px;">🛏️ {{ bed_number }}</span>
+                {% else %}
+                    <span style="color: #7f8c8d;">None</span>
+                {% endif %}
+            </p>
+            <p><strong>Status:</strong> 
+                {% if bed_number %}
+                    <span style="font-weight: 700; color: #2ecc71;">Occupied</span>
+                {% elif bed_requirement and bed_requirement != 'None' and bed_requirement != 'None – No Bed Required' %}
+                    <span style="font-weight: 700; color: #e74c3c;">No Bed Available</span>
+                {% else %}
+                    <span style="color: #7f8c8d;">None</span>
+                {% endif %}
+            </p>
             <p><strong>Queue Number:</strong> {{ queue_number }}</p>
             <p><strong>Estimated Wait Time:</strong> {{ estimated_wait }} mins</p>
         </div>
@@ -314,6 +331,16 @@
         <div class="ai-box">
             🤖 AI Decision: {{ explanation }}
         </div>
+
+        {% if bed_number %}
+        <div style="margin-top: 10px; padding: 10px; background: #fee2e2; color: #991b1b; border-radius: 6px; font-weight: 600; text-align: center;">
+            🛏️ Hospital Bed Allocated: <strong>{{ bed_number }}</strong>
+        </div>
+        {% elif priority|upper == "HIGH" or department == "Emergency" %}
+        <div style="margin-top: 10px; padding: 10px; background: #fee2e2; color: #991b1b; border-radius: 6px; font-weight: 600; text-align: center;">
+            ⚠️ No beds currently available. Patient remains in emergency queue.
+        </div>
+        {% endif %}
 
         <hr>
 

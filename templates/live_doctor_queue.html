@@ -280,6 +280,9 @@
                     <li class="queue-item">
                         <span class="token emergency-token">TKN {{ patient.id }}</span>
                         <span class="patient-name">{{ patient.name }}</span>
+                        {% if patient.bed_number %}
+                            <span style="font-family: var(--mono); font-size: 0.72rem; font-weight: 700; background: var(--emergency-bg); color: var(--emergency); padding: 2px 8px; border-radius: 4px; border: 1px solid var(--emergency-border);">🛏️ {{ patient.bed_number }}</span>
+                        {% endif %}
                         <span class="position-indicator">#{{ loop.index }}</span>
                     </li>
                 {% endfor %}
