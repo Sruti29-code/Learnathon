@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # 🏥 ExploreX Care — Smart Hospital Triage, Queue & Bed Management System
 
 Welcome to **ExploreX Care**, a smart platform for managing hospitals through web-based operations, registration process, emergency triage assessment, automatic hospital bed allocation, and live queue board.
@@ -107,3 +108,6 @@ Hospita_ai/
 │       ├── dashboard.html         # System KPIs & hospital stats
 │       ├── beds.html              # Bed grid & occupancy table
 │       └── operations.html        # Operations audit log
+=======
+# Learnathon
+>>>>>>> cf498ae6fa6afda5c22737262af14c3d6acc1c43
